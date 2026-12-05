@@ -4,7 +4,7 @@
 //   ・書き込みは「同じ場所の一時ファイル → fsync → rename」の原子的置換（途中で落ちても旧版か新版のどちらかが残る）
 //   ・複数ファイルの更新は pending.json（意図の記録）を先に書き、起動時に先へ進める（roll-forward）ことで全て同一版にそろえる
 // ドメイン層（純関数）が作る「パス → 内容」を受け渡すだけで、データの意味は知らない。
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, unlinkSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { AI_PROMPT_PATH_RE, aiPromptPath } from '../domain/ai/prompt';
 import { CALENDAR_PATH } from '../domain/calendar';
@@ -210,6 +210,33 @@ export interface SaveResult {
 }
 
 /**
+ * 直近に読み書きしたファイルの内容（更新日時・大きさが同じなら、ディスクから読み直さずに比較へ使う）。
+ * 自動保存のたびに全ファイル（25,000 イベントで約 4MB・2,500 件）を読み直すのを避ける（NF-018）。
+ * 外部で書き換えられると更新日時か大きさが変わるため、その場合は必ず読み直す。
+ */
+const fileCache = new Map<string, { readonly mtimeMs: number; readonly size: number; readonly text: string }>();
+
+function rememberFile(path: string, text: string): void {
+  try {
+    const st = statSync(path);
+    fileCache.set(path, { mtimeMs: st.mtimeMs, size: st.size, text });
+  } catch {
+    fileCache.delete(path);
+  }
+}
+
+function readCached(path: string): string {
+  const hit = fileCache.get(path);
+  if (hit) {
+    const st = statSync(path);
+    if (st.mtimeMs === hit.mtimeMs && st.size === hit.size) return hit.text;
+  }
+  const text = readFileSync(path, 'utf8');
+  rememberFile(path, text);
+  return text;
+}
+
+/**
  * 日程データを保存する。内容が変わったファイルだけを書き、無くなったファイルを削除する（トランザクション）。
  * 日程データ以外のファイル（.git・views/ など）は触らない。
  */
@@ -218,11 +245,12 @@ export function saveFiles(root: string, files: Files): SaveResult {
   const existing = new Set(listKnown(root));
   const changed: Files = {};
   for (const [rel, text] of Object.entries(files)) {
-    if (!existing.has(rel) || readFileSync(join(root, rel), 'utf8') !== text) changed[rel] = text;
+    if (!existing.has(rel) || readCached(join(root, rel)) !== text) changed[rel] = text;
   }
   // 標準日程（templates/）とカレンダー（calendar.json）は日程の自動保存の対象外: 渡されなくても消さない（削除は deleteTemplate）
   const removed = [...existing].filter((rel) => !(rel in files) && !TEMPLATE_PATH_RE.test(rel) && rel !== CALENDAR_PATH && !AI_PROMPT_PATH_RE.test(rel) && !VIEW_PATH_RE.test(rel)).sort();
   writeTransaction(root, changed, removed);
+  for (const rel of Object.keys(changed)) rememberFile(join(root, rel), changed[rel]!);
   return { written: Object.keys(changed).sort(), removed };
 }
 

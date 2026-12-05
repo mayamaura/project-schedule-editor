@@ -163,6 +163,13 @@ describe('saveFiles / loadFiles（ドメインとの結合）', () => {
     expect(read('README.md')).toBe('触らない');
     expect(read('views/v.json')).toBe('触らない');
   });
+  it('外部で書き換えられたファイルは、記憶した内容ではなくディスクの内容と比べて書き戻す（NF-018 の読み込み省略の安全性）', () => {
+    const files = serializeSchedule(basic());
+    saveFiles(root, files);
+    writeFileSync(join(root, 'types.json'), files['types.json']! + '\n'); // 大きさが変わる外部編集
+    expect(saveFiles(root, files).written).toEqual(['types.json']);
+    expect(read('types.json')).toBe(files['types.json']);
+  });
   it('空のディレクトリからの読み込み', () => {
     expect(loadFiles(root)).toEqual({});
   });
