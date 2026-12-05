@@ -531,7 +531,7 @@ export function VersionControls({
                   <>
                     <label className="field">
                       <span>{t('sync.remoteLabel')}</span>
-                      <input data-testid="remote-url" value={remoteUrl} onChange={(e) => setRemoteUrl(e.target.value)} />
+                      <input data-testid="remote-url" placeholder={t('sync.remotePlaceholder')} value={remoteUrl} onChange={(e) => setRemoteUrl(e.target.value)} />
                     </label>
                     {note ? <p role="alert">{note}</p> : null}
                     <button type="button" data-testid="remote-set" disabled={remoteUrl.trim() === ''} onClick={() => void setRemote()}>

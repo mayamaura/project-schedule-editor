@@ -188,7 +188,7 @@ test('反映の途中で終了していたら、開き直したときに、続�
   expect(() => readFileSync(join(a, '.autosave', 'flow.json'))).toThrow(); // 印は消えた
 });
 
-test('共有先のアドレスを入れ、空のフォルダを選ぶと、共有先から取得して開ける（F-501）', async () => {
+test('共有先の Git リポジトリ URL を入れ、空のフォルダを選ぶと、共有先から取得して開ける（F-501）', async () => {
   const dest = join(top, 'cloned');
   mkdirSync(dest);
   await app.evaluate(({ dialog }, d) => {

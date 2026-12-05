@@ -512,7 +512,7 @@ export function App() {
             <p>{t('clone.body')}</p>
             <label className="field">
               <span>{t('sync.remoteLabel')}</span>
-              <input data-testid="clone-url" value={cloneUrl} onChange={(e) => setCloneUrl(e.target.value)} />
+              <input data-testid="clone-url" placeholder={t('sync.remotePlaceholder')} value={cloneUrl} onChange={(e) => setCloneUrl(e.target.value)} />
             </label>
             {cloneBusy ? <p role="status" data-testid="clone-busy">{t('clone.busy')}</p> : null}
             {cloneError ? <p role="alert" data-testid="clone-error">{cloneError}</p> : null}

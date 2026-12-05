@@ -198,7 +198,7 @@ export function SyncWizard({ mode, display, schedule, flush, onClose }: { mode: 
             <p>{t('sync.noRemote')}</p>
             <label className="field">
               <span>{t('sync.remoteLabel')}</span>
-              <input data-testid="remote-url" value={remoteUrl} onChange={(e) => setRemoteUrl(e.target.value)} />
+              <input data-testid="remote-url" placeholder={t('sync.remotePlaceholder')} value={remoteUrl} onChange={(e) => setRemoteUrl(e.target.value)} />
             </label>
             {message ? <p role="alert">{message}</p> : null}
             <div className="actions">
